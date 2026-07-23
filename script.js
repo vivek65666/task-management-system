@@ -23,6 +23,11 @@ document.addEventListener("DOMContentLoaded", () => {
     initTheme();
     setupKeyboardShortcuts();
     renderTasks();
+
+    // Web Notifications Setup
+    requestNotificationPermission();
+    checkTaskDeadlines();
+    setInterval(checkTaskDeadlines, 60000); // Check deadlines every 60 seconds
 });
 
 function setupKeyboardShortcuts() {
@@ -76,7 +81,8 @@ function addTask() {
             priority,
             category,
             dueDate,
-            status: tasks[editIndex].status
+            status: tasks[editIndex].status,
+            notifiedToday: tasks[editIndex].dueDate === dueDate ? tasks[editIndex].notifiedToday : false
         };
         editIndex = -1;
         document.getElementById("submitBtn").innerHTML = `<i class="fa-solid fa-plus"></i> Add Task`;
@@ -86,7 +92,8 @@ function addTask() {
             priority,
             category,
             dueDate,
-            status: "Pending"
+            status: "Pending",
+            notifiedToday: false
         });
     }
 
@@ -408,7 +415,41 @@ function validateTaskArray(data) {
     );
 }
 
-// 9. DRAG & DROP REORDERING
+// 9. WEB NOTIFICATIONS API
+function requestNotificationPermission() {
+    if (!("Notification" in window)) return;
+
+    if (Notification.permission === "default") {
+        Notification.requestPermission().then(permission => {
+            if (permission === "granted") {
+                new Notification("Task Alerts Activated!", {
+                    body: "You will now receive desktop notifications for upcoming task deadlines.",
+                    icon: "https://cdn-icons-png.flaticon.com/512/906/906334.png"
+                });
+            }
+        });
+    }
+}
+
+function checkTaskDeadlines() {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+
+    tasks.forEach(task => {
+        if (task.status === "Pending" && task.dueDate === todayStr && !task.notifiedToday) {
+            new Notification(`Task Due Today: ${task.taskName}`, {
+                body: `Priority: ${task.priority} | Category: ${task.category}`,
+                icon: "https://cdn-icons-png.flaticon.com/512/906/906334.png"
+            });
+            task.notifiedToday = true;
+        }
+    });
+
+    saveTasks();
+}
+
+// 10. DRAG & DROP REORDERING
 function handleDragStart(e) {
     dragStartIndex = parseInt(this.dataset.index);
     this.classList.add("dragging");
@@ -434,7 +475,7 @@ function handleDragEnd() {
     this.classList.remove("dragging");
 }
 
-// 10. DARK / LIGHT MODE
+// 11. DARK / LIGHT MODE
 function toggleTheme() {
     const currentTheme = document.body.getAttribute("data-theme");
     const newTheme = currentTheme === "dark" ? "light" : "dark";
@@ -456,7 +497,7 @@ function initTheme() {
     }
 }
 
-// 11. POMODORO TIMER MODAL
+// 12. POMODORO TIMER MODAL
 function togglePomodoroModal() {
     const modal = document.getElementById("pomodoroModal");
     modal.style.display = modal.style.display === "flex" ? "none" : "flex";
@@ -494,4 +535,4 @@ function resetTimer() {
     pauseTimer();
     timerSeconds = 25 * 60;
     updateTimerDisplay();
-}s
+}

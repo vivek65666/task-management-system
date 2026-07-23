@@ -18,6 +18,11 @@
     <header class="header-bar">
         <h1><i class="fa-solid fa-list-check"></i> Task Management System</h1>
         <div class="header-actions">
+            <!-- Web Notification Enable Button -->
+            <button class="action-header-btn" onclick="requestNotificationPermission()">
+                <i class="fa-solid fa-bell"></i> Enable Alerts
+            </button>
+
             <!-- Pomodoro Button -->
             <button id="pomoBtn" onclick="togglePomodoroModal()" class="action-header-btn">
                 <i class="fa-solid fa-stopwatch"></i> Pomodoro Timer
@@ -171,4 +176,4 @@
 <script src="script.js"></script>
 
 </body>
-</html>s
+</html>
