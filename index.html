@@ -1,77 +1,174 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Task Management System</title>
     <link rel="stylesheet" href="style.css">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 
 <div class="container">
 
-<h1>Task Management System</h1>
+    <!-- Top Header & Action Controls -->
+    <header class="header-bar">
+        <h1><i class="fa-solid fa-list-check"></i> Task Management System</h1>
+        <div class="header-actions">
+            <!-- Pomodoro Button -->
+            <button id="pomoBtn" onclick="togglePomodoroModal()" class="action-header-btn">
+                <i class="fa-solid fa-stopwatch"></i> Pomodoro Timer
+            </button>
 
-<div class="form-section">
+            <!-- Export Dropdown -->
+            <div class="dropdown">
+                <button class="action-header-btn">
+                    <i class="fa-solid fa-download"></i> Export Data <i class="fa-solid fa-caret-down"></i>
+                </button>
+                <div class="dropdown-content">
+                    <a href="#" onclick="exportData('json'); return false;"><i class="fa-solid fa-file-code"></i> Export JSON</a>
+                    <a href="#" onclick="exportData('csv'); return false;"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+                </div>
+            </div>
 
-<input type="text" id="taskName" placeholder="Task Name">
+            <!-- Import Data Button -->
+            <label for="importFile" class="action-header-btn">
+                <i class="fa-solid fa-upload"></i> Import Data
+            </label>
+            <input type="file" id="importFile" accept=".json" onchange="importData(event)" style="display: none;">
 
-<select id="priority">
-    <option>High</option>
-    <option>Medium</option>
-    <option>Low</option>
-</select>
+            <!-- Dark / Light Theme Toggle -->
+            <button id="themeToggle" onclick="toggleTheme()" class="action-header-btn">
+                <i class="fa-solid fa-moon"></i> Dark Mode
+            </button>
+        </div>
+    </header>
 
-<input type="date" id="dueDate">
+    <!-- Task Input Form -->
+    <div class="form-section">
+        <input type="text" id="taskName" placeholder="Task Name (Press Ctrl+N to focus)">
+        
+        <select id="priority">
+            <option value="High">High Priority</option>
+            <option value="Medium" selected>Medium Priority</option>
+            <option value="Low">Low Priority</option>
+        </select>
 
-<button onclick="addTask()">Add Task</button>
+        <select id="category">
+            <option value="Work">Work</option>
+            <option value="Personal">Personal</option>
+            <option value="Urgent">Urgent</option>
+            <option value="Others">Others</option>
+        </select>
+
+        <input type="date" id="dueDate">
+
+        <button id="submitBtn" onclick="addTask()">
+            <i class="fa-solid fa-plus"></i> Add Task
+        </button>
+    </div>
+
+    <!-- Search & Filter Controls -->
+    <div class="controls-section">
+        <div class="search-section">
+            <input 
+                type="text" 
+                id="search" 
+                placeholder="🔍 Search tasks... (Press / to focus)" 
+                onkeyup="renderTasks()">
+        </div>
+
+        <div class="filter-section">
+            <select id="filterPriority" onchange="renderTasks()">
+                <option value="All">All Priorities</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+            </select>
+
+            <select id="filterCategory" onchange="renderTasks()">
+                <option value="All">All Categories</option>
+                <option value="Work">Work</option>
+                <option value="Personal">Personal</option>
+                <option value="Urgent">Urgent</option>
+                <option value="Others">Others</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Dashboard Statistics & Completion Bar -->
+    <div class="stats-section">
+        <div class="stats">
+            <span>Total: <strong id="total">0</strong></span>
+            <span>Completed: <strong id="completed">0</strong></span>
+            <span>Pending: <strong id="pending">0</strong></span>
+        </div>
+        
+        <div class="progress-wrapper">
+            <div class="progress-label">
+                <span>Overall Completion</span>
+                <span id="progressPercent">0%</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div id="progressBar" class="progress-bar-fill" style="width: 0%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analytics Chart Grid -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <h3><i class="fa-solid fa-chart-pie"></i> Tasks by Category</h3>
+            <div class="chart-container">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+        <div class="chart-card">
+            <h3><i class="fa-solid fa-chart-bar"></i> Tasks by Priority</h3>
+            <div class="chart-container">
+                <canvas id="priorityChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Table -->
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 30px;"></th>
+                <th style="cursor: pointer;" onclick="sortTasks('taskName')">Task <i class="fa-solid fa-sort"></i></th>
+                <th style="cursor: pointer;" onclick="sortTasks('category')">Category <i class="fa-solid fa-sort"></i></th>
+                <th style="cursor: pointer;" onclick="sortTasks('priority')">Priority <i class="fa-solid fa-sort"></i></th>
+                <th style="cursor: pointer;" onclick="sortTasks('dueDate')">Due Date <i class="fa-solid fa-sort"></i></th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="taskTable"></tbody>
+    </table>
 
 </div>
 
-<div class="search-section">
-
-<input
-type="text"
-id="search"
-placeholder="Search Tasks"
-onkeyup="renderTasks()">
-
-</div>
-
-<div class="stats-section">
-
-<div class="stats">
-
-<span>Total Tasks:
-<span id="total">0</span></span>
-
-<span>Completed:
-<span id="completed">0</span></span>
-
-<span>Pending:
-<span id="pending">0</span></span>
-
-</div>
-
-</div>
-
-<table>
-
-<thead>
-<tr>
-<th>Task</th>
-<th>Priority</th>
-<th>Due Date</th>
-<th>Status</th>
-<th>Actions</th>
-</tr>
-</thead>
-
-<tbody id="taskTable"></tbody>
-
-</table>
-
+<!-- Pomodoro Timer Modal -->
+<div id="pomodoroModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2><i class="fa-solid fa-clock"></i> Focus Pomodoro Timer</h2>
+            <button class="close-btn" onclick="togglePomodoroModal()">&times;</button>
+        </div>
+        <div class="timer-display" id="timerDisplay">25:00</div>
+        <div class="timer-controls">
+            <button onclick="startTimer()" class="complete-btn"><i class="fa-solid fa-play"></i> Start</button>
+            <button onclick="pauseTimer()" class="edit-btn"><i class="fa-solid fa-pause"></i> Pause</button>
+            <button onclick="resetTimer()" class="delete-btn"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+        </div>
+    </div>
 </div>
 
 <script src="script.js"></script>
 
 </body>
-</html>
+</html>s
